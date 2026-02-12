@@ -1,0 +1,102 @@
+
+
+# ==========================================
+# CONFIGURACIÓN DEL SERVIDOR
+# ==========================================
+server:
+  port: 8080
+
+spring:
+  application:
+    name: academia_distrib
+
+  # ==========================================
+  # CONFIGURACIÓN GLOBAL JTA (ATOMIKOS)
+  # ==========================================
+  jta:
+    enabled: true
+    atomikos:
+      properties:
+        service: com.atomikos.icatch.standalone.UserTransactionServiceFactory
+        transaction-manager-id: academia_manager_001
+        log-base-dir: ./tx-logs
+        max-actives: 50
+        max-timeout: 300000
+        default-jta-timeout: 30000
+        enable-logging: true
+        checkpoint-interval: 1000
+
+      # ==========================================
+      # 🔵 PRIMERA BASE DE DATOS - ACADEMIA (PUERTO 5433)
+      # ==========================================
+      datasource:
+        academia:
+          unique-resource-name: academia
+          xa-data-source-class-name: org.postgresql.xa.PGXADataSource
+          xa-properties:
+            url: jdbc:postgresql://localhost:5433/academia
+            user: postgres
+            password: postgres
+          max-pool-size: 10
+          min-pool-size: 2
+          test-query: SELECT 1
+
+      # ==========================================
+      # 🟢 SEGUNDA BASE DE DATOS - GRUPOS (PUERTO 5434)
+      # ==========================================
+        grupos:
+          unique-resource-name: grupos
+          xa-data-source-class-name: org.postgresql.xa.PGXADataSource
+          xa-properties:
+            url: jdbc:postgresql://localhost:5434/grupos
+            user: postgres
+            password: postgres
+          max-pool-size: 10
+          min-pool-size: 2
+          test-query: SELECT 1
+
+      # ==========================================
+      # 🟡 TERCERA BASE DE DATOS - TALENTO (PUERTO 5435)
+      # ==========================================
+        talento:
+          unique-resource-name: talento
+          xa-data-source-class-name: org.postgresql.xa.PGXADataSource
+          xa-properties:
+            url: jdbc:postgresql://localhost:5435/talento
+            user: postgres
+            password: postgres
+          max-pool-size: 10
+          min-pool-size: 2
+          test-query: SELECT 1
+
+  # ==========================================
+  # CONFIGURACIÓN DE JPA / HIBERNATE
+  # ==========================================
+  jpa:
+    database-platform: org.hibernate.dialect.PostgreSQLDialect
+    show-sql: true
+    hibernate:
+      ddl-auto: update
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        transaction:
+          jta:
+            platform: com.atomikos.icatch.jta.hibernate6.AtomikosJtaPlatform
+        connection:
+          handling_mode: DELAYED_ACQUISITION_AND_RELEASE_AFTER_TRANSACTION
+        javax:
+          persistence:
+            transactionType: JTA
+
+# ==========================================
+# LOGGING
+# ==========================================
+logging:
+  level:
+    root: INFO
+    com.atomikos: DEBUG
+    org.hibernate.SQL: DEBUG
+    org.hibernate.transaction: DEBUG
+    org.springframework.orm.jpa: DEBUG
+    org.springframework.transaction: DEBUG
