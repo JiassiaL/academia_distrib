@@ -3,9 +3,9 @@ package com.uniminuto.academia_distrib.infrastructure.config;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Properties;
-
 import javax.sql.DataSource;
 
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
@@ -16,41 +16,57 @@ import com.atomikos.jdbc.AtomikosDataSourceBean;
 
 @Configuration
 @EnableJpaRepositories(
-    basePackages = "com.uniminuto.academia_distrib.infrastructure.adapter.groups.repository", // Paquete de este nodo
+    basePackages = "com.uniminuto.academia_distrib.infrastructure.adapter.groups.repository",
     entityManagerFactoryRef = "gruposEntityManager",
-    transactionManagerRef = "transactionManager" // El único gestor JTA
+    transactionManagerRef = "transactionManager"
 )
 public class DataSourceGruposConfig {
-    @Bean
-    public DataSource dsGrupos() {
-        // Configura y devuelve el DataSource para la base de datos de talento
-        // Aquí puedes usar HikariDataSource, BasicDataSource, etc., según tus necesidades
-        // Asegúrate de configurar las propiedades de conexión adecuadamente
+    
+    @Bean(name = "gruposDataSource")
+    public DataSource gruposDataSource() {
         AtomikosDataSourceBean ds = new AtomikosDataSourceBean();
         ds.setUniqueResourceName("xaGrupos");
         ds.setXaDataSourceClassName("org.postgresql.xa.PGXADataSource");
+        
         Properties props = new Properties();
         props.setProperty("user", "postgres");
         props.setProperty("password", "postgres");
         props.setProperty("url", "jdbc:postgresql://localhost:5434/grupos");
         ds.setXaProperties(props);
-        return ds; // Devuelve la instancia real del DataSource
+        
+        ds.setMaxPoolSize(10);
+        ds.setBorrowConnectionTimeout(60);
+        ds.setTestQuery("SELECT 1");
+        
+        return ds;
     }
-    @Bean
-    public LocalContainerEntityManagerFactoryBean gruposEntityManager() {
+    
+    @Bean(name = "gruposEntityManager")
+    public LocalContainerEntityManagerFactoryBean gruposEntityManager(
+            @Qualifier("gruposDataSource") DataSource dataSource) {
+        
         HibernateJpaVendorAdapter vendorAdapter = new HibernateJpaVendorAdapter();
+        vendorAdapter.setGenerateDdl(true);
+        vendorAdapter.setShowSql(true);
+        
         LocalContainerEntityManagerFactoryBean factory = new LocalContainerEntityManagerFactoryBean();
         factory.setJpaVendorAdapter(vendorAdapter);
-        factory.setPackagesToScan("com.uniminuto.academia_distrib.infrastructure.adapter.groups.entity"); // Entidades de este nodo
-        factory.setDataSource(dsGrupos());
+        factory.setPackagesToScan("com.uniminuto.academia_distrib.infrastructure.adapter.groups.entity");
+        factory.setDataSource(dataSource);
         factory.setPersistenceUnitName("gruposPersistenceUnit");
         
-        // Importante: Indicar a Hibernate que use JTA
+        // CAMBIO CRÍTICO: javax.persistence → jakarta.persistence
         Map<String, Object> properties = new HashMap<>();
         properties.put("hibernate.transaction.jta.platform", "com.atomikos.icatch.jta.hibernate6.AtomikosJtaPlatform");
-        properties.put("javax.persistence.transactionType", "JTA");
-        factory.setJpaPropertyMap(properties);
+        properties.put("jakarta.persistence.transactionType", "JTA");
+        properties.put("hibernate.dialect", "org.hibernate.dialect.PostgreSQLDialect");
+        properties.put("hibernate.hbm2ddl.auto", "update");
+        properties.put("hibernate.show_sql", "true");
+        properties.put("hibernate.format_sql", "true");
+        properties.put("hibernate.connection.handling_mode", "DELAYED_ACQUISITION_AND_RELEASE_AFTER_TRANSACTION");
+        properties.put("hibernate.jta.allowTransactionAccess", "true");
         
+        factory.setJpaPropertyMap(properties);
         return factory;
     }
 }
