@@ -1,32 +1,30 @@
-spring:
-  jta:
-    enabled: true
-    atomikos:
-      properties:
-        service: com.atomikos.icatch.standalone.UserTransactionServiceFactory
-        transaction-manager-id: academia_manager_001
-        log-base-dir: ./tx-logs
-        max-actives: 50
-        max-timeout: 300000
-        default-jta-timeout: 30000
-        enable-logging: true
-        checkpoint-interval: 1000
-        console-log-level: DEBUG
+server:
+  port: 8080
 
-  jpa:
-    open-in-view: false
-    show-sql: true
-    properties:
-      hibernate:
-        dialect: org.hibernate.dialect.PostgreSQLDialect
-        transaction:
-          jta:
-            platform: com.atomikos.icatch.jta.hibernate6.AtomikosJtaPlatform
-        connection:
-          handling_mode: DELAYED_ACQUISITION_AND_RELEASE_AFTER_TRANSACTION
+spring:
+  application:
+    name: academia_distrib
+  
+  # Desactivamos la autoconfiguración de base de datos para tomar el control total en Java
+  autoconfigure:
+    exclude: 
+      - org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration
+      - org.springframework.boot.autoconfigure.orm.jpa.HibernateJpaAutoConfiguration
+
+# Definimos nuestras credenciales personalizadas que leerá el DataSourceConfig
+db:
+  user: javid
+  password: ""
+  academic:
+    url: jdbc:postgresql://localhost:5433/master
+  groups:
+    url: jdbc:postgresql://localhost:5434/slave_1
+  talent:
+    url: jdbc:postgresql://localhost:5435/slave_2
 
 logging:
   level:
-    com.atomikos: DEBUG
-    org.hibernate: INFO
-    org.springframework.transaction: DEBUG
+    root: INFO
+    # Nivel de log para ver las sentencias SQL y el proceso de transacciones
+    org.springframework.jdbc: DEBUG
+    com.uniminuto.academia: TRACE
